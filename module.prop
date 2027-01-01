@@ -1,0 +1,11 @@
+# Android Static Binaries Module
+id=android-static-binaries
+name=Android Static Binaries
+version=1.0
+author=dawnxoxo
+description=Collection of statically linked binaries for Android
+website=https://github.com/dawnxoxo/android-static-binaries
+
+post-fs-data.sh=true
+service.sh=true
+service.mod.sh=true
