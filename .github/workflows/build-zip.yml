@@ -2,9 +2,9 @@ name: Build Flashable ZIP
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -13,110 +13,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Install dependencies
+      - name: Create flashable ZIP
         run: |
-          python -m pip install --upgrade pip
-          pip install zipfile36
-
-      - name: Create flashable ZIP structure
-        run: |
-          # Create anykernel.sh
-          mkdir -p anykernel
-          cat > anykernel/anykernel.sh << 'EOF'
-#!/system/bin/sh
-# AnyKernel3 template for Magisk/KernelSU flashable ZIP
-do.modules=1
-do.hw_init=0
-do.cleanup=1
-do.enforce=1
-do.initprefix=0
-do.systemless=1
-
-start=50
-stop=99
-
-install_custom() {
-    # optional custom actions
-}
-
-is_modified() {
-    # return 1 if modified, 0 if not
-}
-EOF
-
-          # Create META-INF directory structure
-          mkdir -p META-INF/com/google/android
-          
-          # Create updater-script
-          cat > META-INF/com/google/android/updater-script << 'SCRIPT'
-ui_print("Flashable ZIP with Android Static Binaries");
-ui_print("----------------------------------------");
-show_progress(0.500000, 0);
-
-mount -o remount,rw /system;
-
-run_program("cp -a binaries/* /system/xbin/");
-run_program("chmod 755 /system/xbin/*");
-
-run_program("sync");
-
-ui_print("Binaries installed successfully!");
-SCRIPT
-
-          # Create module.prop
-          cat > module.prop << 'PROP'
-# Android Static Binaries Module
-id=android-static-binaries
-name=Android Static Binaries
-version=1.0
-author=dawnxoxo
-description=Collection of statically linked binaries for Android
-website=https://github.com/dawnxoxo/android-static-binaries
-
-post-fs-data.sh=true
-service.sh=true
-service.mod.sh=true
-PROP
-
-          # Create README
-          cat > README.md << 'README'
-# Android Static Binaries Flashable ZIP
-
-This repository provides a flashable ZIP package containing statically linked Android binaries, suitable for Magisk and KernelSU installations.
-
-## Structure
-
-- `anykernel.sh` - AnyKernel3 script for flashing
-- `META-INF/com/google/android/updater-script` - Installation script
-- `module.prop` - Module metadata
-
-## Binaries
-
-The ZIP includes the following statically linked binaries (add your own):
-- busybox
-- bash-static
-- And other Android-optimized tools
-
-## Flashing
-
-1. Copy the ZIP to your device storage
-2. Boot into TWRP or custom recovery
-3. Install the ZIP via recovery
-4. Reboot system
-
-The `anykernel.sh` script will copy binaries to `/system/xbin/` and set proper permissions.
-README
-
-          # Create the flashable ZIP
           zip -r9 android-static-binaries-flashable.zip anykernel META-INF module.prop README.md -x "*.git*" 
-          
-          # List created files
-          ls -la *.zip
 
       - name: Upload ZIP to GitHub Release
         uses: softprops/action-gh-release@v2
