@@ -1,5 +1,8 @@
 name: Build Flashable ZIP
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main, master ]
@@ -18,13 +21,11 @@ jobs:
           zip -r9 android-static-binaries-flashable.zip anykernel META-INF module.prop README.md -x "*.git*" 
 
       - name: Upload ZIP to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: android-static-binaries-flashable.zip
-          tag_name: binary-zip
-          name: Android Static Binaries Flashable ZIP
-          body: |
-            Automatically built flashable ZIP with Android static binaries.
-            Includes AnyKernel3 script for Magisk/KernelSU compatibility.
-          draft: false
-          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create binary-zip android-static-binaries-flashable.zip \
+            --title "Android Static Binaries Flashable ZIP" \
+            --notes "Automatically built flashable ZIP with Android static binaries. Includes AnyKernel3 script for Magisk/KernelSU compatibility." \
+            --latest || \
+          gh release upload binary-zip android-static-binaries-flashable.zip --clobber
